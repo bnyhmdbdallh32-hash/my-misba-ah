@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مسباحتي — عدّاد التسبيح</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #1e293b, var(--bg));
+      color: var(--text);
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 24px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    h1 { font-size: 1.6rem; margin-bottom: 6px; }
+    p.sub { color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; }
+    .dhikr-select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 22px;
+      outline: none;
+    }
+    .counter-btn {
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(145deg, #10b981, #047857);
+      color: #fff;
+      font-size: 2.6rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 12px 30px rgba(16, 185, 129, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .counter-btn:active {
+      transform: scale(0.95);
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.25);
+    }
+    .counter-btn span.label {
+      font-size: 0.85rem;
+      font-weight: 500;
+      opacity: 0.9;
+    }
+    .stats {
+      margin-top: 20px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .actions {
+      margin-top: 22px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+    .reset-btn {
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .reset-btn:hover { background: rgba(239, 68, 68, 0.22); }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>مسباحتي</h1>
+    <p class="sub">اضغط على العدّاد للتسبيح مع حفظ تلقائي لتقدمك</p>
+
+    <select id="dhikrSelect" class="dhikr-select" aria-label="اختر الذكر">
+      <option value="سبحان الله">سبحان الله</option>
+      <option value="الحمد لله">الحمد لله</option>
+      <option value="لا إله إلا الله">لا إله إلا الله</option>
+      <option value="الله أكبر">الله أكبر</option>
+      <option value="أستغفر الله">أستغفر الله</option>
+    </select>
+
+    <button id="countBtn" class="counter-btn" type="button" aria-label="زيادة العدّاد">
+      <span id="countValue">0</span>
+      <span class="label">تسبيح</span>
+    </button>
+
+    <div class="stats">
+      الذكر الحالي: <strong id="currentDhikr">سبحان الله</strong>
+    </div>
+
+    <div class="actions">
+      <button id="resetBtn" class="reset-btn" type="button">تصفير العدّاد</button>
+    </div>
+  </main>
+
+  <script>
+    const countBtn = document.getElementById('countBtn');
+    const countValue = document.getElementById('countValue');
+    const resetBtn = document.getElementById('resetBtn');
+    const dhikrSelect = document.getElementById('dhikrSelect');
+    const currentDhikr = document.getElementById('currentDhikr');
+
+    const STORAGE_KEY = 'misba_ah_state_v1';
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+      dhikr: 'سبحان الله',
+      counts: {}
+    };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function render() {
+      const active = state.dhikr || 'سبحان الله';
+      dhikrSelect.value = active;
+      currentDhikr.textContent = active;
+      countValue.textContent = state.counts[active] || 0;
+    }
+
+    countBtn.addEventListener('click', () => {
+      const active = state.dhikr;
+      state.counts[active] = (state.counts[active] || 0) + 1;
+      saveState();
+      render();
+    });
+
+    dhikrSelect.addEventListener('change', (e) => {
+      state.dhikr = e.target.value;
+      saveState();
+      render();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      const active = state.dhikr;
+      state.counts[active] = 0;
+      saveState();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
